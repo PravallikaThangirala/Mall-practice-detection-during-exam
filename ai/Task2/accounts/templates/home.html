@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Malpractice Detection During Exams</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0fdf6; /* 🌼 Beautiful light pastel background */
+        }
+
+        h1, h2 {
+            text-align: center;
+            color: #333;
+        }
+
+        a {
+            display: block;
+            text-align: right;
+            margin: 10px 40px 0 0;
+            text-decoration: none;
+            font-weight: bold;
+            color: #007BFF;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: flex-start;
+            margin: 40px auto;
+            max-width: 1100px;
+            gap: 30px;
+            padding: 0 20px;
+        }
+
+        .video-section, .question-section {
+            flex: 1;
+            min-width: 320px;
+            max-width: 500px;
+            background-color: #f7feff; /* 🍑 Soft background for sections */
+            padding: 25px 20px;
+            box-shadow: 0 8px 18px rgba(0,0,0,0.05);
+            border-radius: 12px;
+        }
+
+        video {
+            width: 100%;
+            height: auto;
+            border-radius: 10px;
+            border: 2px solid #f0e0d0;
+        }
+
+        #status {
+            margin-top: 12px;
+            font-weight: bold;
+            color: #555;
+            text-align: center;
+        }
+
+        #malpracticeAlert {
+            display: none;
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #e63946;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            z-index: 9999;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .question-section h3 {
+            margin-bottom: 20px;
+            color: #444;
+        }
+
+        .question-section label {
+            display: block;
+            background-color: #edfefb;
+            padding: 10px 15px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            border: 1px solid #ecdac7;
+            transition: background-color 0.2s;
+        }
+
+        .question-section input[type="radio"] {
+            margin-right: 10px;
+        }
+
+        .question-section label:hover {
+            background-color: #d5eef2;
+        }
+
+        .question-section button {
+            margin-top: 20px;
+            padding: 12px 20px;
+            background-color: #4d94ff;
+            color: white;
+            font-size: 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .question-section button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        .question-section button:hover:not(:disabled) {
+            background-color: #2287e6;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            a {
+                text-align: center;
+                margin: 10px auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>Welcome {{ user.username }}</h1>
+    <a href="{% url 'logout' %}">Logout</a>
+    <h2>Malpractice Detection During Exams</h2>
+    <div id="timer" style="text-align:right; margin: 10px 40px; font-size:18px; font-weight:bold; color:#d35400;">
+    ⏳ Time Left: <span id="time">--:--</span>
+</div>
+
+
+    <div class="container">
+        <!-- 📹 Video + Status -->
+        <div class="video-section">
+            <video id="video" autoplay></video>
+            <p id="status">Status: Waiting for detection...</p>
+        </div>
+
+        <!-- 🚨 Malpractice Alert -->
+        <div id="malpracticeAlert">
+            🚨 Malpractice Detected 
+        </div>
+
+        <!-- ❓ Questions + Options -->
+        <div class="question-section">
+            <h3 id="question-text">Loading question...</h3>
+            <div id="options-container"></div>
+            <button onclick="submitAnswer()">Submit</button>
+        </div>
+    </div>
+
+    <!-- Keep your script below -->
+    <script>
+        // Webcam logic
+        const video = document.getElementById('video');
+        const statusText = document.getElementById('status');
+
+        navigator.mediaDevices.getUserMedia({ video: true })
+        .then(stream => {
+            video.srcObject = stream;
+
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+
+            setInterval(() => {
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                ctx.drawImage(video, 0, 0);
+                const imageData = canvas.toDataURL('image/jpeg');
+
+                fetch('/detect/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ image: imageData })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    statusText.innerText = "Status: " + data.message;
+                    if (data.redirect) {
+                        document.getElementById('malpracticeAlert').style.display = 'block';
+                        setTimeout(() => {
+                            window.location.href = "{% url 'login' %}";
+                        }, 3000);
+                    }
+                });
+            }, 1500);
+        });
+        // TIMER LOGIC
+let duration = 2 * 60; // ⏱️ 10 minutes in seconds (change as needed)
+let timerDisplay = document.getElementById("time");
+
+function startTimer() {
+    let countdown = setInterval(() => {
+        let minutes = Math.floor(duration / 60);
+        let seconds = duration % 60;
+        timerDisplay.innerText = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+        if (duration <= 0) {
+            clearInterval(countdown);
+            autoSubmit(); // 🚨 Submit exam if time runs out
+        }
+
+        duration--;
+    }, 1000);
+}
+
+function autoSubmit() {
+    document.querySelector('button').disabled = true;
+
+    const answerSheet = questions.map((q, index) => ({
+        question: q.question,
+        correct_answer: q.correct,
+        user_answer: q.userAnswer || "Not answered"
+    }));
+
+    fetch('/save_answersheet/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answers: answerSheet })
+    });
+
+    const scoreUrl = `/score/?score=${score}&total=${questions.length}`;
+    window.location.href = scoreUrl; 
+}
+
+// ⏯️ Start timer when page loads
+startTimer();
+
+        // Question Logic
+        let questions = [];
+        let currentIndex = 0;
+        let score = 0;
+
+        fetch('https://opentdb.com/api.php?amount=10&type=multiple')
+        .then(res => res.json())
+        .then(data => {
+            questions = data.results.map((q, index) => {
+                const options = [...q.incorrect_answers, q.correct_answer].sort(() => Math.random() - 0.5);
+                return {
+                    id: index + 1,
+                    question: decodeHTML(q.question),
+                    options: options.map(opt => decodeHTML(opt)),
+                    correct: decodeHTML(q.correct_answer)
+                };
+            });
+            renderQuestion();
+        });
+
+        function decodeHTML(html) {
+            const txt = document.createElement('textarea');
+            txt.innerHTML = html;
+            return txt.value;
+        }
+
+        function renderQuestion() {
+            const q = questions[currentIndex];
+            document.getElementById('question-text').innerText = `Q${currentIndex + 1}: ${q.question}`;
+            document.getElementById('options-container').innerHTML = q.options.map(opt => `
+                <label><input type="radio" name="option" value="${opt}"> ${opt}</label>
+            `).join('');
+        }
+
+        function submitAnswer() {
+            const selected = document.querySelector('input[name="option"]:checked');
+            if (!selected) {
+                alert("Please select an option!");
+                return;
+            }
+
+            const answer = selected.value;
+            const correctAnswer = questions[currentIndex].correct;
+
+            if (answer === correctAnswer) {
+                score++;
+            }
+
+            questions[currentIndex].userAnswer = answer;
+
+            fetch('/submit_answer/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ question: currentIndex + 1, answer: answer })
+            });
+
+            currentIndex++;
+
+            if (currentIndex < questions.length) {
+                renderQuestion();
+            } else {
+                document.querySelector('button').disabled = true;
+
+                const answerSheet = questions.map((q, index) => ({
+                    question: q.question,
+                    correct_answer: q.correct,
+                    user_answer: q.userAnswer || "Not answered"
+                }));
+
+                fetch('/save_answersheet/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ answers: answerSheet })
+                });
+
+                const scoreUrl = `/score/?score=${score}&total=${questions.length}`;
+                window.location.href = scoreUrl; 
+            }
+        }
+    </script>
+</body>
+</html>

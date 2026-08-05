@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>📄 Your Answer Sheet</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 30px;
+            background-color: #f9f9f9;
+        }
+        h1 {
+            color: #333;
+        }
+        .question-block {
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 1px solid #ccc;
+            background-color: #fff;
+            border-radius: 6px;
+        }
+        .correct {
+            color: green;
+        }
+        .wrong {
+            color: red;
+        }
+    </style>
+</head>
+<body>
+    <h1>📄 Your Answer Sheet</h1>
+
+    {% if answers %}
+        {% for q in answers %}
+            <div class="question-block">
+                <p><strong>Q{{ forloop.counter }}:</strong> {{ q.question }}</p>
+                <p>✅ <strong>Correct Answer:</strong> {{ q.correct_answer }}</p>
+                <p>
+                    📝 <strong>Your Answer:</strong> 
+                    {% if q.correct_answer == q.user_answer %}
+                        <span class="correct">{{ q.user_answer }}</span>
+                    {% else %}
+                        <span class="wrong">{{ q.user_answer }}</span>
+                    {% endif %}
+                </p>
+            </div>
+        {% endfor %}
+    {% else %}
+        <p>No answers found.</p>
+    {% endif %}
+</body>
+</html>
